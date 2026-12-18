@@ -34,7 +34,8 @@
   var data = null;
   var listings = [];          // 공개 중인 매물 (거래완료 제외)
   var listingById = {};
-  var state = { query: '', category: '', deal: '', region: '', areaBand: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
+  var state = { query: '', category: '', deal: '', region: '', areaBand: '', quick: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
+  var recentMonth = '';       // 매물 데이터에서 가장 최근 등록 월(YYYY-MM) — '최근 등록' 테마 기준
   var currentId = null;
   var currentView = 'listings';
   var lastFocusEl = null;
@@ -58,15 +59,20 @@
   };
 
   // 빠른 테마 칩 — 한 번에 골라 보는 프리셋 (매물 수는 목록에서 실시간 계산)
+  // 분야·거래유형 드롭다운과 겹치는 값(공장·공장부지, 전·답·임야, 매매, 임대)은 넣지 않고
+  // 규모·스펙·등록 시점처럼 목록에서 바로 걸러 보기 좋은 기준만 둔다.
   var THEME_DEFS = [
     { key: 'all', label: '전체', test: function () { return true; } },
     { key: 'small', label: '소형 (100평 이하)', test: function (l) { return l._pyeong > 0 && l._pyeong <= 100; } },
     { key: 'large', label: '중·대형 (100평↑)', test: function (l) { return l._pyeong > 100; } },
-    { key: 'factory', label: '공장·공장부지', test: function (l) { return l.category === '공장·공장부지'; } },
-    { key: 'land', label: '전·답·임야', test: function (l) { return l.category === '전·답·임야'; } },
-    { key: 'sale', label: '매매', test: function (l) { return l.deal_type === '매매'; } },
-    { key: 'lease', label: '임대', test: function (l) { return l.deal_type === '임대'; } }
+    { key: 'power', label: '전기·호이스트', test: function (l) { return isPowerTheme(l); } },
+    { key: 'access', label: '차량·도로 접함', test: function (l) { return isAccessTheme(l); } },
+    { key: 'recent', label: '최근 등록', test: function (l) { return isRecentTheme(l); } }
   ];
+
+  function isPowerTheme(l) { return num(l.power_kw) > 0 || l.hoist === '있음'; }
+  function isAccessTheme(l) { return !!(l.trailer || l.road); }
+  function isRecentTheme(l) { return !!recentMonth && String(l.created_at || '').slice(0, 7) === recentMonth; }
 
   function $(id) { return document.getElementById(id); }
 
@@ -263,7 +269,7 @@
   }
 
   function isFiltered() {
-    return !!(String(state.query || '').trim() || state.category || state.deal || state.region || state.areaBand);
+    return !!(String(state.query || '').trim() || state.category || state.deal || state.region || state.areaBand || state.quick);
   }
 
   function filteredListings() {
@@ -275,6 +281,9 @@
       if (state.region && l.region !== state.region) return false;
       if (state.areaBand === 'small' && !(l._pyeong > 0 && l._pyeong <= 100)) return false;
       if (state.areaBand === 'large' && !(l._pyeong > 100)) return false;
+      if (state.quick === 'power' && !isPowerTheme(l)) return false;
+      if (state.quick === 'access' && !isAccessTheme(l)) return false;
+      if (state.quick === 'recent' && !isRecentTheme(l)) return false;
       for (var i = 0; i < tokens.length; i++) {
         if (l._hay.indexOf(tokens[i]) === -1) return false;
       }
@@ -328,7 +337,7 @@
     var filtered = isFiltered();
 
     // 검색어·필터·정렬이 바뀌면 12건부터 다시 표시
-    var key = [state.query, state.category, state.deal, state.region, state.areaBand, state.sort].join('\u0001');
+    var key = [state.query, state.category, state.deal, state.region, state.areaBand, state.quick, state.sort].join('\u0001');
     if (key !== state.renderKey) {
       state.renderKey = key;
       state.visible = PAGE_SIZE;
@@ -388,7 +397,7 @@
   }
 
   function resetFilters() {
-    state = { query: '', category: '', deal: '', region: '', areaBand: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
+    state = { query: '', category: '', deal: '', region: '', areaBand: '', quick: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
     render();
   }
 
@@ -421,15 +430,12 @@
 
   function activeThemeKey() {
     if (String(state.query || '').trim() || state.region) return '';
-    var active = [state.category, state.deal, state.areaBand].filter(Boolean).length;
+    var active = [state.category, state.deal, state.areaBand, state.quick].filter(Boolean).length;
     if (active === 0) return 'all';
     if (active > 1) return '';
+    if (state.quick) return state.quick;
     if (state.areaBand === 'small') return 'small';
     if (state.areaBand === 'large') return 'large';
-    if (state.category === '공장·공장부지') return 'factory';
-    if (state.category === '전·답·임야') return 'land';
-    if (state.deal === '매매') return 'sale';
-    if (state.deal === '임대') return 'lease';
     return '';
   }
 
@@ -456,18 +462,18 @@
   }
 
   function applyTheme(key) {
-    var preset = { query: '', category: '', deal: '', region: '', areaBand: '' };
+    var preset = { query: '', category: '', deal: '', region: '', areaBand: '', quick: '' };
     if (key === 'small') preset.areaBand = 'small';
     else if (key === 'large') preset.areaBand = 'large';
-    else if (key === 'factory') preset.category = '공장·공장부지';
-    else if (key === 'land') preset.category = '전·답·임야';
-    else if (key === 'sale') preset.deal = '매매';
-    else if (key === 'lease') preset.deal = '임대';
+    else if (key === 'power') preset.quick = 'power';
+    else if (key === 'access') preset.quick = 'access';
+    else if (key === 'recent') preset.quick = 'recent';
     state.query = preset.query;
     state.category = preset.category;
     state.deal = preset.deal;
     state.region = preset.region;
     state.areaBand = preset.areaBand;
+    state.quick = preset.quick;
     render();
   }
 
@@ -1362,6 +1368,7 @@
     state.deal = '';
     state.region = '';
     state.areaBand = '';
+    state.quick = '';
     state.category = btn.getAttribute('data-specialty') || '';
     state.sort = 'newest';
     state.visible = PAGE_SIZE;
@@ -1490,6 +1497,12 @@
       .map(prepareListing);
     listingById = {};
     listings.forEach(function (l) { listingById[l.id] = l; });
+
+    recentMonth = '';
+    listings.forEach(function (l) {
+      var m = String(l.created_at || '').slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(m) && m > recentMonth) recentMonth = m;
+    });
 
     var errEl = $('loadError'); if (errEl) errEl.hidden = true;
 
