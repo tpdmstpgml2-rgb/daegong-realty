@@ -34,7 +34,7 @@
   var data = null;
   var listings = [];          // 공개 중인 매물 (거래완료 제외)
   var listingById = {};
-  var state = { query: '', category: '', deal: '', region: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
+  var state = { query: '', category: '', deal: '', region: '', areaBand: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
   var currentId = null;
   var currentView = 'listings';
   var lastFocusEl = null;
@@ -56,6 +56,17 @@
     '주택·아파트': 'home',
     '부동산 개발': 'dev'
   };
+
+  // 빠른 테마 칩 — 한 번에 골라 보는 프리셋 (매물 수는 목록에서 실시간 계산)
+  var THEME_DEFS = [
+    { key: 'all', label: '전체', test: function () { return true; } },
+    { key: 'small', label: '소형 (100평 이하)', test: function (l) { return l._pyeong > 0 && l._pyeong <= 100; } },
+    { key: 'large', label: '중·대형 (100평↑)', test: function (l) { return l._pyeong > 100; } },
+    { key: 'factory', label: '공장·공장부지', test: function (l) { return l.category === '공장·공장부지'; } },
+    { key: 'land', label: '전·답·임야', test: function (l) { return l.category === '전·답·임야'; } },
+    { key: 'sale', label: '매매', test: function (l) { return l.deal_type === '매매'; } },
+    { key: 'lease', label: '임대', test: function (l) { return l.deal_type === '임대'; } }
+  ];
 
   function $(id) { return document.getElementById(id); }
 
@@ -116,6 +127,45 @@
     return n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + 'm';
   }
 
+  // 매물 id(cw_90409308) → 고객이 읽기 쉬운 매물번호(D-90409308)
+  function listingCode(id) {
+    var raw = String(id === null || id === undefined ? '' : id).trim();
+    var m = raw.match(/^cw_(\d+)$/i);
+    if (m) return 'D-' + m[1];
+    var compact = raw.replace(/^cw_/i, '').replace(/[^0-9a-z]/gi, '').toUpperCase();
+    return 'D-' + (compact || raw.toUpperCase());
+  }
+
+  // 매매 + 평(평수)이 모두 있을 때만 평당가(만원) 계산
+  function perPyeongValue(l) {
+    if (l.deal_type !== '매매') return 0;
+    var price = num(l.price);
+    var pyeong = toPyeong(l._area);
+    if (!(price > 0) || !(pyeong > 0)) return 0;
+    return Math.round(price / pyeong);
+  }
+
+  function formatPerPyeong(l) {
+    var v = perPyeongValue(l);
+    return v > 0 ? '평당 ' + formatManwon(v) : '';
+  }
+
+  function trailerLabel(v) {
+    if (v === '트레일러 진입 가능') return '트레일러 진입';
+    if (v === '화물차까지 가능') return '화물차 가능';
+    return String(v || '');
+  }
+
+  function roadLabel(v) {
+    if (v === '4m 도로 접함') return '도로 4m';
+    return String(v || '');
+  }
+
+  function mapSearchQuery(l) {
+    if (l.region === '기타' && l.location) return '경상남도 ' + l.location;
+    return ['경상남도', '함안군', l.region || '', l.location || ''].filter(Boolean).join(' ').trim();
+  }
+
   function catClass(c) { return CAT_CLASS[c] || 'etc'; }
   function dealClass(d) { return d === '임대' ? 'lease' : 'sale'; }
 
@@ -130,11 +180,13 @@
     if (!l.type_label) l.type_label = parts[0] || '';
     if (!l.area_label) l.area_label = (parts.length >= 3 ? parts[1] : '') || l.location || l.region || '';
 
+    l._code = listingCode(l.id);
     l._hay = [
-      l.id, l.title, l.headline, l.type_label, l.area_label, l.category, l.deal_type,
+      l.id, l._code, l._code.replace('-', ''), l.title, l.headline, l.type_label, l.area_label, l.category, l.deal_type,
       l.region, l.location, l.land_category, l.zoning, l.memo, l.road, l.trailer, l.hoist, l.floor
     ].join(' ').toLowerCase();
     l._area = Math.max(num(l.land_area_sqm), num(l.building_area_sqm));
+    l._pyeong = toPyeong(l._area);
     l._priceKey = l.deal_type === '매매' ? num(l.price) : num(l.deposit);
     return l;
   }
@@ -146,19 +198,28 @@
       return '<span class="card-price lease"><span class="price-main">보증금 ' + esc(formatManwon(l.deposit)) +
         '</span><span class="price-sub">월 ' + esc(formatManwon(l.rent)) + '</span></span>';
     }
-    return '<span class="card-price sale"><span class="price-main">' + esc(formatManwon(l.price)) + '</span></span>';
+    var perPyeong = formatPerPyeong(l);
+    return '<span class="card-price sale"><span class="price-main">' + esc(formatManwon(l.price)) + '</span>' +
+      (perPyeong ? '<span class="price-pp">' + esc(perPyeong) + '</span>' : '') + '</span>';
   }
 
   function cardSpecsHtml(l) {
     var items = [];
-    if (num(l.land_area_sqm) > 0) items.push('대지 ' + formatPyeong(l.land_area_sqm));
-    if (num(l.building_area_sqm) > 0) items.push('건물 ' + formatPyeong(l.building_area_sqm));
-    if (num(l.power_kw) > 0) items.push('전력 ' + formatKw(l.power_kw));
-    if (l.hoist === '있음') items.push('호이스트 있음');
-    if (num(l.ceiling_height_m) > 0) items.push('층고 ' + formatMeter(l.ceiling_height_m));
-    if (l.floor) items.push('층 ' + l.floor);
-    var shown = items.slice(0, 4);
-    var html = shown.map(function (t) { return '<span class="spec-chip">' + esc(t) + '</span>'; }).join('');
+    // 핵심 스펙 배지: 전력·층고·호이스트·진입도로/차량·지목/용도지역을 앞쪽에 배치
+    if (num(l.power_kw) > 0) items.push({ key: true, text: '전력 ' + formatKw(l.power_kw) });
+    if (num(l.ceiling_height_m) > 0) items.push({ key: true, text: '층고 ' + formatMeter(l.ceiling_height_m) });
+    if (l.hoist === '있음') items.push({ key: true, text: '호이스트 있음' });
+    if (l.trailer) items.push({ key: true, text: trailerLabel(l.trailer) });
+    if (l.road) items.push({ key: true, text: roadLabel(l.road) });
+    if (l.land_category) items.push({ key: true, text: '지목 ' + l.land_category });
+    if (l.zoning) items.push({ key: true, text: l.zoning });
+    if (num(l.land_area_sqm) > 0) items.push({ key: false, text: '대지 ' + formatPyeong(l.land_area_sqm) });
+    if (num(l.building_area_sqm) > 0) items.push({ key: false, text: '건물 ' + formatPyeong(l.building_area_sqm) });
+    if (l.floor) items.push({ key: false, text: '층 ' + l.floor });
+    var shown = items.slice(0, 5);
+    var html = shown.map(function (it) {
+      return '<span class="spec-chip' + (it.key ? ' spec-key' : '') + '">' + esc(it.text) + '</span>';
+    }).join('');
     if (items.length > shown.length) html += '<span class="spec-chip spec-more">+' + (items.length - shown.length) + '</span>';
     return html;
   }
@@ -170,6 +231,7 @@
 
     var sub = (l.headline === l.type_label ? l.category : l.type_label) + ' · ' + l.area_label;
     var label = l.headline + ' (' + l.category + ' ' + l.deal_type + ', ' + l.area_label + ') 상세 보기';
+    var code = l._code || listingCode(l.id);
 
     return '<a class="listing-card" href="#listing=' + encodeURIComponent(l.id) + '" data-id="' + esc(l.id) +
       '" aria-label="' + esc(label) + '">' +
@@ -178,7 +240,8 @@
       '<span class="card-sub">' + esc(sub) + '</span>' +
       cardPriceHtml(l) +
       '<span class="card-specs">' + cardSpecsHtml(l) + '</span>' +
-      '<span class="card-foot"><span class="card-date">' + esc(l.created_at) + ' 등록</span>' +
+      '<span class="card-foot"><span class="card-meta"><span class="card-code">매물번호 ' + esc(code) + '</span>' +
+      '<span class="card-date">' + esc(l.created_at) + ' 등록</span></span>' +
       '<span class="card-more">상세 보기 <span aria-hidden="true">→</span></span></span>' +
       '</a>';
   }
@@ -200,7 +263,7 @@
   }
 
   function isFiltered() {
-    return !!(String(state.query || '').trim() || state.category || state.deal || state.region);
+    return !!(String(state.query || '').trim() || state.category || state.deal || state.region || state.areaBand);
   }
 
   function filteredListings() {
@@ -210,6 +273,8 @@
       if (state.category && l.category !== state.category) return false;
       if (state.deal && l.deal_type !== state.deal) return false;
       if (state.region && l.region !== state.region) return false;
+      if (state.areaBand === 'small' && !(l._pyeong > 0 && l._pyeong <= 100)) return false;
+      if (state.areaBand === 'large' && !(l._pyeong > 100)) return false;
       for (var i = 0; i < tokens.length; i++) {
         if (l._hay.indexOf(tokens[i]) === -1) return false;
       }
@@ -246,6 +311,7 @@
     updateChipRow('chipCategory', 'category');
     updateChipRow('chipDeal', 'deal');
     updateChipRow('chipRegion', 'region');
+    updateThemeChips();
 
     var showReset = isFiltered() || state.sort !== 'newest';
     var rd = $('resetDesktop'); if (rd) rd.hidden = !showReset;
@@ -262,7 +328,7 @@
     var filtered = isFiltered();
 
     // 검색어·필터·정렬이 바뀌면 12건부터 다시 표시
-    var key = [state.query, state.category, state.deal, state.region, state.sort].join('\u0001');
+    var key = [state.query, state.category, state.deal, state.region, state.areaBand, state.sort].join('\u0001');
     if (key !== state.renderKey) {
       state.renderKey = key;
       state.visible = PAGE_SIZE;
@@ -322,7 +388,7 @@
   }
 
   function resetFilters() {
-    state = { query: '', category: '', deal: '', region: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
+    state = { query: '', category: '', deal: '', region: '', areaBand: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
     render();
   }
 
@@ -351,6 +417,58 @@
     // 한 번에 상태를 맞춘다.
     void field;
     updateChipRow(containerId, field);
+  }
+
+  function activeThemeKey() {
+    if (String(state.query || '').trim() || state.region) return '';
+    var active = [state.category, state.deal, state.areaBand].filter(Boolean).length;
+    if (active === 0) return 'all';
+    if (active > 1) return '';
+    if (state.areaBand === 'small') return 'small';
+    if (state.areaBand === 'large') return 'large';
+    if (state.category === '공장·공장부지') return 'factory';
+    if (state.category === '전·답·임야') return 'land';
+    if (state.deal === '매매') return 'sale';
+    if (state.deal === '임대') return 'lease';
+    return '';
+  }
+
+  function updateThemeChips() {
+    var row = $('themeChips');
+    if (!row) return;
+    var active = activeThemeKey();
+    var chips = row.querySelectorAll('.theme-chip');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].setAttribute('aria-pressed', String(chips[i].getAttribute('data-theme') === active));
+    }
+  }
+
+  function buildThemeChips() {
+    var row = $('themeChips');
+    if (!row) return;
+    var html = THEME_DEFS.map(function (t) {
+      var count = t.key === 'all' ? listings.length : listings.filter(t.test).length;
+      return '<button type="button" class="chip theme-chip" data-theme="' + t.key + '" aria-pressed="false">' +
+        esc(t.label) + ' <span class="chip-count">' + comma(count) + '</span></button>';
+    }).join('');
+    row.innerHTML = html;
+    updateThemeChips();
+  }
+
+  function applyTheme(key) {
+    var preset = { query: '', category: '', deal: '', region: '', areaBand: '' };
+    if (key === 'small') preset.areaBand = 'small';
+    else if (key === 'large') preset.areaBand = 'large';
+    else if (key === 'factory') preset.category = '공장·공장부지';
+    else if (key === 'land') preset.category = '전·답·임야';
+    else if (key === 'sale') preset.deal = '매매';
+    else if (key === 'lease') preset.deal = '임대';
+    state.query = preset.query;
+    state.category = preset.category;
+    state.deal = preset.deal;
+    state.region = preset.region;
+    state.areaBand = preset.areaBand;
+    render();
   }
 
   function updateSummary() {
@@ -410,6 +528,8 @@
     buildChipRow('chipRegion', 'region', regions.map(function (r) {
       return { value: r, label: r, count: byRegion[r] || 0 };
     }), '전체');
+
+    buildThemeChips();
 
     // 모바일 결과 수
     var mobCountEl = $('resultCountMobile');
@@ -471,7 +591,7 @@
       specs += modalSpecRow('지역', regionText);
     }
     if (l.created_at) specs += modalSpecRow('등록일', l.created_at);
-    specs += modalSpecRow('매물번호', l.id);
+    specs += modalSpecRow('매물번호', l._code + ' (' + l.id + ')');
 
     var priceHtml;
     if (l.deal_type === '임대') {
@@ -480,8 +600,10 @@
         '<div class="mp-item"><span class="mp-label">월세</span><strong>' + esc(formatManwon(l.rent)) + '</strong></div>' +
         '</div>';
     } else {
+      var perPyeong = formatPerPyeong(l);
       priceHtml = '<div class="modal-price sale">' +
         '<div class="mp-item"><span class="mp-label">매매가</span><strong>' + esc(formatManwon(l.price)) + '</strong></div>' +
+        (perPyeong ? '<div class="mp-item"><span class="mp-label">평당가</span><strong>' + esc(perPyeong) + '</strong></div>' : '') +
         '</div>';
     }
 
@@ -491,8 +613,18 @@
         items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>'
       : '';
 
-    var smsBody = '[대공 공인중개사 사무소] 매물 ' + l.id + ' 문의드립니다. ' + l.headline;
+    var smsBody = '[대공 공인중개사 사무소] 매물 ' + l._code + ' (' + l.id + ') 문의드립니다. ' + l.headline;
     var smsHref = 'sms:' + OFFICE_MOBILE_TEL + '?body=' + encodeURIComponent(smsBody);
+    var mapHref = 'https://map.naver.com/p/search/' + encodeURIComponent(mapSearchQuery(l));
+    var lookupHtml = '<section class="modal-section modal-lookups" aria-labelledby="modalLookupTitle">' +
+      '<h3 id="modalLookupTitle">위치·공부 확인 · 공유</h3>' +
+      '<div class="lookup-actions">' +
+        '<a class="btn-lookup btn-lookup-map" href="' + esc(mapHref) + '" target="_blank" rel="noopener noreferrer">네이버 지도 보기 ↗</a>' +
+        '<a class="btn-lookup btn-lookup-eum" href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer">토지이음 확인 ↗</a>' +
+        '<button type="button" class="btn-lookup btn-lookup-copy" id="modalCopyBtn">매물 링크 복사</button>' +
+      '</div>' +
+      '<p class="lookup-note">지도에서 대략 위치를 확인하고, 토지이음에서 용도지역·규제를 직접 확인해 보세요.</p>' +
+      '</section>';
     var source = l.source_url
       ? '<a class="modal-source" href="' + esc(l.source_url) + '" target="_blank" rel="noopener noreferrer">창원교차로 원문 보기 ↗</a>'
       : '';
@@ -506,12 +638,12 @@
       (l.status === '예약중' ? '<p class="modal-notice">계약 진행(예약) 중인 매물입니다. 자세한 내용은 사무소로 문의해 주세요.</p>' : '') +
       '<section class="modal-section"><h3>매물 정보</h3><dl class="spec-grid">' + specs + '</dl></section>' +
       memoHtml +
+      lookupHtml +
       '<section class="modal-section"><h3>문의하기</h3>' +
         '<div class="modal-actions">' +
           '<a class="btn-modal btn-call" href="tel:' + OFFICE_PHONE_TEL + '"><span>사무실 전화</span><strong>055-586-3636</strong></a>' +
           '<a class="btn-modal btn-mobile" href="tel:' + OFFICE_MOBILE_TEL + '"><span>휴대전화</span><strong>010-8702-8340</strong></a>' +
           '<a class="btn-modal btn-sms" href="' + smsHref + '"><span>문자로 문의</span><strong>010-8702-8340</strong></a>' +
-          '<button type="button" class="btn-modal btn-copy" id="modalCopyBtn">매물 링크 복사</button>' +
         '</div>' +
         source +
       '</section>' +
@@ -727,11 +859,12 @@
     return Promise.resolve(fallbackCopy(text));
   }
 
+  function listingShareUrl(id) {
+    return window.location.origin + window.location.pathname + window.location.search + '#listing=' + encodeURIComponent(id);
+  }
+
   function copyCurrentLink() {
-    var href = window.location.href;
-    if (currentId && href.indexOf('#listing=') === -1) {
-      href = window.location.origin + window.location.pathname + window.location.search + '#listing=' + encodeURIComponent(currentId);
-    }
+    var href = currentId ? listingShareUrl(currentId) : window.location.href;
     copyText(href).then(function (ok) { showToast(ok ? '매물 링크가 복사되었습니다.' : '주소창의 링크를 복사해 주세요.'); });
   }
 
@@ -1228,6 +1361,7 @@
     state.query = '';
     state.deal = '';
     state.region = '';
+    state.areaBand = '';
     state.category = btn.getAttribute('data-specialty') || '';
     state.sort = 'newest';
     state.visible = PAGE_SIZE;
@@ -1255,6 +1389,15 @@
       var el = $(id);
       if (el) el.addEventListener('click', onChipClick);
     });
+
+    var themeRow = $('themeChips');
+    if (themeRow) {
+      themeRow.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('.theme-chip') : null;
+        if (!btn) return;
+        applyTheme(btn.getAttribute('data-theme') || 'all');
+      });
+    }
 
     ['resetDesktop', 'resetMobile', 'emptyResetBtn'].forEach(function (id) {
       var el = $(id);
