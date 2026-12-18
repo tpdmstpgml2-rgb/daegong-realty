@@ -819,9 +819,9 @@ img, svg { max-width: 100%; }
 .contact-call:active { transform: scale(.985); }
 .contact-call-label { font-size: 13px; font-weight: 800; color: var(--quiet); white-space: nowrap; }
 .contact-call strong { font-size: 18px; font-weight: 900; letter-spacing: .01em; color: #113E7B; white-space: nowrap; }
-.contact-sms { background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .38); }
-.contact-sms .contact-call-label { color: rgb(255 255 255 / .86); }
-.contact-sms strong { color: #fff; }
+.contact-card .contact-sms { background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .38); }
+.contact-card .contact-sms .contact-call-label { color: rgb(255 255 255 / .86); }
+.contact-card .contact-sms strong { color: #fff; }
 
 .contact-lines { margin: 14px 0 0; display: grid; gap: 4px; font-size: 14.5px; }
 .contact-lines > div { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -1501,10 +1501,11 @@ img, svg { max-width: 100%; }
   transition: transform .12s;
 }
 .contact-btn:active { transform: scale(.985); }
-.contact-email { background: var(--key); border-color: var(--key); color: #fff; }
-.contact-sms { background: var(--red); border-color: var(--red); color: #fff; }
-.contact-copy { background: #fff; border-color: var(--line-strong); color: var(--key); }
-.contact-call { background: #fff; border-color: var(--key-line); color: var(--key); }
+/* 문의 버튼 전용 색상 — 사무소 연락처 카드의 .contact-call/.contact-sms 와 섞이지 않게 .contact-btn 으로 한정 */
+.contact-btn.contact-email { background: var(--key); border-color: var(--key); color: #fff; }
+.contact-btn.contact-sms { background: var(--red); border-color: var(--red); color: #fff; }
+.contact-btn.contact-copy { background: #fff; border-color: var(--line-strong); color: var(--key); }
+.contact-btn.contact-call { background: #fff; border-color: var(--key-line); color: var(--key); }
 .inquiry-status { margin: 10px 0 0; font-size: 13.5px; font-weight: 700; line-height: 1.5; color: var(--green); }
 .inquiry-status:empty { display: none; }
 .inquiry-status.is-error { color: var(--red-ink); }
