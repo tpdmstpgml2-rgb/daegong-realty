@@ -65,7 +65,7 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="#top" aria-label="大拱 공인중개사 사무소 홈으로">
+    <a class="brand" href="#listings" data-view-link="listings" aria-label="大拱 공인중개사 사무소 매물 찾기 홈">
       <svg class="sunmark" viewBox="-108 -88 216 176" aria-hidden="true" focusable="false">
         <defs>
           <clipPath id="dgSunH0"><rect x="-108" y="-88" width="216" height="93.25"/></clipPath>
@@ -84,9 +84,10 @@
     </a>
 
     <nav class="top-nav" aria-label="주요 메뉴">
-      <a href="#listings">매물 찾기</a>
-      <a href="#specialties">전문 분야</a>
-      <a href="#about">사무소 안내</a>
+      <a href="#listings" data-view-link="listings" aria-current="page">매물 찾기</a>
+      <a href="#match" data-view-link="match">맞춤 매물 찾기</a>
+      <a href="#sell" data-view-link="sell">내 매물 내놓기</a>
+      <a href="#office" data-view-link="office">사무소 안내</a>
     </nav>
 
     <div class="header-contact" aria-label="사무소 연락처">
@@ -98,30 +99,31 @@
 
 <main id="top">
 
-  <!-- 요약 바: 함안 전문 분야 + 현재 등록 매물 수 -->
-  <section class="hero" aria-label="사무소 요약">
-    <div class="hero-inner">
-      <div class="hero-copy">
-        <p class="hero-eyebrow">경상남도 함안군 칠원읍 · 2014년 개설</p>
-        <h1 class="hero-title"><span class="hero-hanja">大拱</span> 공인중개사 사무소</h1>
-        <p class="hero-specials"><span>공장·공장부지</span><span>전·답·임야</span><span>전원주택</span><span>부동산 개발</span></p>
-      </div>
-      <div class="hero-stats">
-        <div class="hero-count-wrap">
-          <span class="hero-count-label">현재 등록 매물</span>
-          <span class="hero-count"><strong id="activeCount">247</strong><span class="hero-count-unit">건</span></span>
+  <!-- ================================================================ VIEW 1: 매물 찾기 (#listings, 기본 화면) -->
+  <section class="view view-listings" id="listings" data-view="listings" aria-labelledby="listingsHeading">
+
+    <!-- 요약 바: 함안 전문 분야 + 현재 등록 매물 수 -->
+    <div class="hero" aria-label="사무소 요약">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">경상남도 함안군 칠원읍 · 2014년 개설</p>
+          <h1 class="hero-title"><span class="hero-hanja">大拱</span> 공인중개사 사무소</h1>
+          <p class="hero-specials"><span>공장·공장부지</span><span>전·답·임야</span><span>전원주택</span><span>부동산 개발</span></p>
         </div>
-        <div class="hero-meta">
-          <p id="heroSplit">매매 208건 · 임대 39건</p>
-          <p class="hero-asof" id="dataAsOf">매물 정보를 불러오는 중…</p>
+        <div class="hero-stats">
+          <div class="hero-count-wrap">
+            <span class="hero-count-label">현재 등록 매물</span>
+            <span class="hero-count"><strong id="activeCount">247</strong><span class="hero-count-unit">건</span></span>
+          </div>
+          <div class="hero-meta">
+            <p id="heroSplit">매매 208건 · 임대 39건</p>
+            <p class="hero-asof" id="dataAsOf">매물 정보를 불러오는 중…</p>
+          </div>
         </div>
       </div>
     </div>
-  </section>
 
-  <!-- 매물 찾기 -->
-  <section class="listings" id="listings" aria-labelledby="listingsHeading">
-
+    <!-- 필터 바 -->
     <div class="filter-bar" id="filterBar">
       <div class="container filter-inner">
 
@@ -212,20 +214,26 @@
 
       <div class="listing-grid" id="listingGrid" aria-busy="true"></div>
 
+      <!-- 12건씩 더 보기 -->
+      <div class="pager" id="pager" hidden>
+        <button type="button" class="btn-more" id="loadMoreBtn">더 보기</button>
+        <p class="pager-hint" id="pagerHint" aria-live="polite"></p>
+      </div>
+
       <div class="empty-state" id="emptyState" hidden>
         <p class="empty-title">조건에 맞는 매물이 없습니다.</p>
         <p class="empty-desc">검색어나 필터를 바꿔 보시거나, 원하시는 조건을 사무소로 직접 알려 주세요. 조건에 맞는 매물을 찾아 드립니다.</p>
         <div class="empty-actions">
           <button type="button" class="btn-primary" id="emptyResetBtn">필터 초기화</button>
-          <a class="btn-outline" href="#match">🔍 맞춤 매물 찾기</a>
+          <a class="btn-outline" href="#match" data-view-link="match">🔍 맞춤 매물 찾기</a>
           <a class="btn-outline" href="tel:0555863636">☎ 055-586-3636</a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 맞춤 매물 찾기: 조건 입력 → 즉시 매칭 / 대안 + 문의 전달 -->
-  <section class="finder" id="match" aria-labelledby="matchHeading">
+  <!-- ================================================================ VIEW 2: 맞춤 매물 찾기 (#match) -->
+  <section class="view view-match" id="match" data-view="match" hidden aria-labelledby="matchHeading">
     <div class="container">
       <div class="section-head">
         <div>
@@ -321,8 +329,8 @@
     </div>
   </section>
 
-  <!-- 내 매물 내놓기: 소유자·임대인 간단 접수 -->
-  <section class="seller" id="sell" aria-labelledby="sellHeading">
+  <!-- ================================================================ VIEW 3: 내 매물 내놓기 (#sell) -->
+  <section class="view view-sell" id="sell" data-view="sell" hidden aria-labelledby="sellHeading">
     <div class="container">
       <div class="section-head">
         <div>
@@ -415,89 +423,113 @@
     </div>
   </section>
 
-  <!-- 전문 분야 -->
-  <section class="specialties" id="specialties" aria-labelledby="specialtiesHeading">
+  <!-- ================================================================ VIEW 4: 전문분야 · 사무소 안내 (#office) -->
+  <section class="view view-office" id="office" data-view="office" hidden aria-labelledby="officeHeading">
     <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="section-eyebrow">전문 분야</p>
-          <h2 id="specialtiesHeading">함안에서 찾는 부동산, 분야별로 모아 보세요</h2>
-        </div>
-        <p class="section-desc">분야를 고르면 해당 매물만 바로 모아 보여 드립니다.</p>
-      </div>
-      <div class="specialty-grid">
-        <button type="button" class="specialty-card" data-specialty="공장·공장부지">
-          <span class="specialty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 21V12l5 3v-3l5 3v-3l5 3V5h3v16z"/><path d="M3 21h18"/><path d="M8 21v-3h3v3"/></svg></span>
-          <span class="specialty-name">공장·공장부지</span>
-          <span class="specialty-desc">공장 매매·임대, 공장부지, 산업단지·개별입지 상담</span>
-          <span class="specialty-foot"><span class="specialty-count" data-cat-count="공장·공장부지">—</span><span class="specialty-go">매물 보기 →</span></span>
-        </button>
-        <button type="button" class="specialty-card" data-specialty="전·답·임야">
-          <span class="specialty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21v-8"/><path d="M12 13c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6z"/><path d="M12 15c0-2.8-2.2-5-5-5 0 2.8 2.2 5 5 5z"/><path d="M4 21h16"/></svg></span>
-          <span class="specialty-name">전·답·임야</span>
-          <span class="specialty-desc">전·답·임야 매매·임대, 농지·임야 상담</span>
-          <span class="specialty-foot"><span class="specialty-count" data-cat-count="전·답·임야">—</span><span class="specialty-go">매물 보기 →</span></span>
-        </button>
-        <button type="button" class="specialty-card" data-specialty="전원주택">
-          <span class="specialty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg></span>
-          <span class="specialty-name">전원주택</span>
-          <span class="specialty-desc">전원주택·농가주택 매매·임대 상담</span>
-          <span class="specialty-foot"><span class="specialty-count" data-cat-count="전원주택">—</span><span class="specialty-go">매물 보기 →</span></span>
-        </button>
-        <button type="button" class="specialty-card" data-specialty="부동산 개발">
-          <span class="specialty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 21V12h6v9"/><path d="M10 21V8h6v13"/><path d="M16 21V4h4v17"/><path d="M2 21h20"/></svg></span>
-          <span class="specialty-name">부동산 개발</span>
-          <span class="specialty-desc">부동산 개발·투자 상담</span>
-          <span class="specialty-foot"><span class="specialty-count" data-cat-count="부동산 개발">—</span><span class="specialty-go">매물 보기 →</span></span>
-        </button>
-      </div>
-    </div>
-  </section>
 
-  <!-- 사무소 안내 -->
-  <section class="about" id="about" aria-labelledby="aboutHeading">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="section-eyebrow">사무소 안내</p>
-          <h2 id="aboutHeading">大拱 공인중개사 사무소를 소개합니다</h2>
-        </div>
-      </div>
-      <div class="about-grid">
-        <div class="about-card">
-          <p class="about-lead">大拱 공인중개사 사무소는 2014년 6월 경상남도 함안군 칠원읍에 문을 연 공인중개사 사무소입니다. 함안의 공장·공장부지, 전·답·임야, 전원주택, 부동산 개발 분야를 중심으로 매물 중개와 상담을 진행합니다.</p>
-          <dl class="about-facts">
-            <div class="fact"><dt>대표 공인중개사</dt><dd>박대공 <span class="fact-sub">(본명 박용욱)</span></dd></div>
-            <div class="fact"><dt>개설등록번호</dt><dd>가-4324-0516</dd></div>
-            <div class="fact"><dt>개설일</dt><dd>2014년 6월 16일 <span class="fact-sub">· 공제가입</span></dd></div>
-            <div class="fact"><dt>소재지</dt><dd>경상남도 함안군 칠원읍 삼칠로 148 (구성리 580)</dd></div>
-            <div class="fact"><dt>전문 분야</dt><dd>공장·공장부지 · 전·답·임야 · 전원주택 · 부동산 개발</dd></div>
-          </dl>
-        </div>
-
-        <div class="contact-card">
-          <h3>전화·문자 상담</h3>
-          <p class="contact-note">매물 문의, 방문 전 확인, 조건 상담 모두 편하게 연락 주세요.</p>
-          <div class="contact-buttons">
-            <a class="contact-call" href="tel:0555863636"><span class="contact-call-label">사무실 전화</span><strong>055-586-3636</strong></a>
-            <a class="contact-call" href="tel:01087028340"><span class="contact-call-label">휴대전화</span><strong>010-8702-8340</strong></a>
-            <a class="contact-call contact-sms" href="sms:01087028340"><span class="contact-call-label">문자 보내기</span><strong>010-8702-8340</strong></a>
+      <!-- 전문 분야 -->
+      <div class="office-block" id="specialtiesBlock">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">전문 분야</p>
+            <h2 id="officeHeading">함안에서 찾는 부동산, 분야별로 모아 보세요</h2>
           </div>
-          <dl class="contact-lines">
-            <div><dt>팩스</dt><dd>055-587-6930</dd></div>
-            <div><dt>이메일</dt><dd><a href="mailto:sesese1101@hanmail.net">sesese1101@hanmail.net</a></dd></div>
-          </dl>
-          <div class="map-buttons">
-            <a class="btn-map" href="https://map.naver.com/p/search/%EA%B2%BD%EC%83%81%EB%82%A8%EB%8F%84%20%ED%95%A8%EC%95%88%EA%B5%B0%20%EC%B9%A0%EC%9B%90%EC%9D%8D%20%EC%82%BC%EC%B9%A0%EB%A1%9C%20148" target="_blank" rel="noopener noreferrer">네이버 지도에서 보기 ↗</a>
-            <a class="btn-map" href="https://map.kakao.com/?q=%EA%B2%BD%EC%83%81%EB%82%A8%EB%8F%84%20%ED%95%A8%EC%95%88%EA%B5%B0%20%EC%B9%A0%EC%9B%90%EC%9D%8D%20%EC%82%BC%EC%B9%A0%EB%A1%9C%20148" target="_blank" rel="noopener noreferrer">카카오맵에서 보기 ↗</a>
+          <p class="section-desc">분야를 고르면 해당 매물만 바로 모아 보여 드립니다.</p>
+        </div>
+        <div class="specialty-grid" id="specialties">
+          <button type="button" class="specialty-card" data-specialty="공장·공장부지">
+            <span class="specialty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 21V12l5 3v-3l5 3v-3l5 3V5h3v16z"/><path d="M3 21h18"/><path d="M8 21v-3h3v3"/></svg></span>
+            <span class="specialty-name">공장·공장부지</span>
+            <span class="specialty-desc">공장 매매·임대, 공장부지, 산업단지·개별입지 상담</span>
+            <span class="specialty-foot"><span class="specialty-count" data-cat-count="공장·공장부지">—</span><span class="specialty-go">매물 보기 →</span></span>
+          </button>
+          <button type="button" class="specialty-card" data-specialty="전·답·임야">
+            <span class="specialty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21v-8"/><path d="M12 13c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6z"/><path d="M12 15c0-2.8-2.2-5-5-5 0 2.8 2.2 5 5 5z"/><path d="M4 21h16"/></svg></span>
+            <span class="specialty-name">전·답·임야</span>
+            <span class="specialty-desc">전·답·임야 매매·임대, 농지·임야 상담</span>
+            <span class="specialty-foot"><span class="specialty-count" data-cat-count="전·답·임야">—</span><span class="specialty-go">매물 보기 →</span></span>
+          </button>
+          <button type="button" class="specialty-card" data-specialty="전원주택">
+            <span class="specialty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg></span>
+            <span class="specialty-name">전원주택</span>
+            <span class="specialty-desc">전원주택·농가주택 매매·임대 상담</span>
+            <span class="specialty-foot"><span class="specialty-count" data-cat-count="전원주택">—</span><span class="specialty-go">매물 보기 →</span></span>
+          </button>
+          <button type="button" class="specialty-card" data-specialty="부동산 개발">
+            <span class="specialty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 21V12h6v9"/><path d="M10 21V8h6v13"/><path d="M16 21V4h4v17"/><path d="M2 21h20"/></svg></span>
+            <span class="specialty-name">부동산 개발</span>
+            <span class="specialty-desc">부동산 개발·투자 상담</span>
+            <span class="specialty-foot"><span class="specialty-count" data-cat-count="부동산 개발">—</span><span class="specialty-go">매물 보기 →</span></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 사무소 안내 -->
+      <div class="office-block office-about" id="about">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">사무소 안내</p>
+            <h2 id="aboutHeading">大拱 공인중개사 사무소를 소개합니다</h2>
           </div>
         </div>
+        <div class="about-grid">
+          <div class="about-card">
+            <p class="about-lead">大拱 공인중개사 사무소는 2014년 6월 경상남도 함안군 칠원읍에 문을 연 공인중개사 사무소입니다. 함안의 공장·공장부지, 전·답·임야, 전원주택, 부동산 개발 분야를 중심으로 매물 중개와 상담을 진행합니다.</p>
+            <dl class="about-facts">
+              <div class="fact"><dt>대표 공인중개사</dt><dd>박대공 <span class="fact-sub">(본명 박용욱)</span></dd></div>
+              <div class="fact"><dt>개설등록번호</dt><dd>가-4324-0516</dd></div>
+              <div class="fact"><dt>개설일</dt><dd>2014년 6월 16일 <span class="fact-sub">· 공제가입</span></dd></div>
+              <div class="fact"><dt>소재지</dt><dd>경상남도 함안군 칠원읍 삼칠로 148 (구성리 580)</dd></div>
+              <div class="fact"><dt>전문 분야</dt><dd>공장·공장부지 · 전·답·임야 · 전원주택 · 부동산 개발</dd></div>
+            </dl>
+          </div>
+
+          <div class="contact-card">
+            <h3>전화·문자 상담</h3>
+            <p class="contact-note">매물 문의, 방문 전 확인, 조건 상담 모두 편하게 연락 주세요.</p>
+            <div class="contact-buttons">
+              <a class="contact-call" href="tel:0555863636"><span class="contact-call-label">사무실 전화</span><strong>055-586-3636</strong></a>
+              <a class="contact-call" href="tel:01087028340"><span class="contact-call-label">휴대전화</span><strong>010-8702-8340</strong></a>
+              <a class="contact-call contact-sms" href="sms:01087028340"><span class="contact-call-label">문자 보내기</span><strong>010-8702-8340</strong></a>
+            </div>
+            <dl class="contact-lines">
+              <div><dt>팩스</dt><dd>055-587-6930</dd></div>
+              <div><dt>이메일</dt><dd><a href="mailto:sesese1101@hanmail.net">sesese1101@hanmail.net</a></dd></div>
+            </dl>
+            <div class="map-buttons">
+              <a class="btn-map" href="https://map.naver.com/p/search/%EA%B2%BD%EC%83%81%EB%82%A8%EB%8F%84%20%ED%95%A8%EC%95%88%EA%B5%B0%20%EC%B9%A0%EC%9B%90%EC%9D%8D%20%EC%82%BC%EC%B9%A0%EB%A1%9C%20148" target="_blank" rel="noopener noreferrer">네이버 지도에서 보기 ↗</a>
+              <a class="btn-map" href="https://map.kakao.com/?q=%EA%B2%BD%EC%83%81%EB%82%A8%EB%8F%84%20%ED%95%A8%EC%95%88%EA%B5%B0%20%EC%B9%A0%EC%9B%90%EC%9D%8D%20%EC%82%BC%EC%B9%A0%EB%A1%9C%20148" target="_blank" rel="noopener noreferrer">카카오맵에서 보기 ↗</a>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <!-- 사업자·중개사무소 필수 표시 정보 (전체 공시) -->
+      <div class="disclosure-card" aria-label="사업자·중개사무소 필수 표시 정보">
+        <h3 class="disclosure-title">사업자·중개사무소 필수 표시 정보</h3>
+        <dl class="footer-disclosure">
+          <div><dt>상호</dt><dd>大拱 공인중개사 사무소</dd></div>
+          <div><dt>대표 공인중개사</dt><dd>박대공 (본명 박용욱)</dd></div>
+          <div><dt>개설등록번호</dt><dd>가-4324-0516</dd></div>
+          <div><dt>개설일</dt><dd>2014년 6월 16일 · 공제가입</dd></div>
+          <div><dt>주소</dt><dd>경상남도 함안군 칠원읍 삼칠로 148 (구성리 580)</dd></div>
+          <div><dt>전화</dt><dd><a href="tel:0555863636">055-586-3636</a></dd></div>
+          <div><dt>휴대전화</dt><dd><a href="tel:01087028340">010-8702-8340</a></dd></div>
+          <div><dt>팩스</dt><dd>055-587-6930</dd></div>
+          <div><dt>이메일</dt><dd><a href="mailto:sesese1101@hanmail.net">sesese1101@hanmail.net</a></dd></div>
+        </dl>
+        <div class="footer-maps">
+          <a href="https://map.naver.com/p/search/%EA%B2%BD%EC%83%81%EB%82%A8%EB%8F%84%20%ED%95%A8%EC%95%88%EA%B5%B0%20%EC%B9%A0%EC%9B%90%EC%9D%8D%20%EC%82%BC%EC%B9%A0%EB%A1%9C%20148" target="_blank" rel="noopener noreferrer">네이버 지도에서 위치 보기 ↗</a>
+          <a href="https://map.kakao.com/?q=%EA%B2%BD%EC%83%81%EB%82%A8%EB%8F%84%20%ED%95%A8%EC%95%88%EA%B5%B0%20%EC%B9%A0%EC%9B%90%EC%9D%8D%20%EC%82%BC%EC%B9%A0%EB%A1%9C%20148" target="_blank" rel="noopener noreferrer">카카오맵에서 위치 보기 ↗</a>
+        </div>
+      </div>
+
     </div>
   </section>
 
 </main>
 
+<!-- 컴팩트 바닥글 (전체 사업자 정보는 #office 화면에 있음) -->
 <footer class="site-footer">
   <div class="container footer-inner">
     <div class="footer-top">
@@ -519,35 +551,27 @@
         <span>大拱 공인중개사 사무소</span>
       </div>
       <nav class="footer-nav" aria-label="바닥글 메뉴">
-        <a href="#listings">매물 찾기</a>
-        <a href="#match">맞춤 매물 찾기</a>
-        <a href="#sell">내 매물 내놓기</a>
-        <a href="#specialties">전문 분야</a>
-        <a href="#about">사무소 안내</a>
+        <a href="#listings" data-view-link="listings">매물 찾기</a>
+        <a href="#match" data-view-link="match">맞춤 매물 찾기</a>
+        <a href="#sell" data-view-link="sell">내 매물 내놓기</a>
+        <a href="#office" data-view-link="office">사무소 안내</a>
       </nav>
     </div>
 
-    <dl class="footer-disclosure" aria-label="사업자·중개사무소 필수 표시 정보">
-      <div><dt>상호</dt><dd>大拱 공인중개사 사무소</dd></div>
-      <div><dt>대표 공인중개사</dt><dd>박대공 (본명 박용욱)</dd></div>
-      <div><dt>개설등록번호</dt><dd>가-4324-0516</dd></div>
-      <div><dt>개설일</dt><dd>2014년 6월 16일 · 공제가입</dd></div>
-      <div><dt>주소</dt><dd>경상남도 함안군 칠원읍 삼칠로 148 (구성리 580)</dd></div>
-      <div><dt>전화</dt><dd><a href="tel:0555863636">055-586-3636</a></dd></div>
-      <div><dt>휴대전화</dt><dd><a href="tel:01087028340">010-8702-8340</a></dd></div>
-      <div><dt>팩스</dt><dd>055-587-6930</dd></div>
-      <div><dt>이메일</dt><dd><a href="mailto:sesese1101@hanmail.net">sesese1101@hanmail.net</a></dd></div>
-    </dl>
+    <p class="footer-legal">大拱 공인중개사 사무소 · 대표 공인중개사 박대공 (본명 박용욱) · 개설등록번호 가-4324-0516 · 경상남도 함안군 칠원읍 삼칠로 148 (구성리 580) · <a href="tel:0555863636">055-586-3636</a></p>
 
-    <div class="footer-maps">
-      <a href="https://map.naver.com/p/search/%EA%B2%BD%EC%83%81%EB%82%A8%EB%8F%84%20%ED%95%A8%EC%95%88%EA%B5%B0%20%EC%B9%A0%EC%9B%90%EC%9D%8D%20%EC%82%BC%EC%B9%A0%EB%A1%9C%20148" target="_blank" rel="noopener noreferrer">네이버 지도에서 위치 보기 ↗</a>
-      <a href="https://map.kakao.com/?q=%EA%B2%BD%EC%83%81%EB%82%A8%EB%8F%84%20%ED%95%A8%EC%95%88%EA%B5%B0%20%EC%B9%A0%EC%9B%90%EC%9D%8D%20%EC%82%BC%EC%B9%A0%EB%A1%9C%20148" target="_blank" rel="noopener noreferrer">카카오맵에서 위치 보기 ↗</a>
-    </div>
-
-    <p class="footer-note">본 사이트의 매물 정보는 사무소 관리 자료를 기준으로 하며, 매물의 거래 상태·가격·면적 등은 사정에 따라 달라질 수 있습니다. 계약 전 등기부등본·토지이용계획확인원·건축물대장 등 공부(公簿)를 반드시 확인하시기 바랍니다.</p>
+    <p class="footer-note">본 사이트의 매물 정보는 사무소 관리 자료를 기준으로 하며, 거래 상태·가격·면적 등은 사정에 따라 달라질 수 있습니다. 계약 전 등기부등본·토지이용계획확인원·건축물대장 등 공부(公簿)를 반드시 확인하시기 바랍니다. 전체 사업자 정보는 <a href="#office" data-view-link="office">사무소 안내</a>에서 확인하실 수 있습니다.</p>
     <p class="footer-copy">© 2026 大拱 공인중개사 사무소. All rights reserved.</p>
   </div>
 </footer>
+
+<!-- 모바일 화면 탭 바 (하단 전화 바 위) -->
+<nav class="tabbar" aria-label="화면 이동">
+  <a class="tabbar-item" href="#listings" data-view-link="listings" aria-current="page"><span class="tabbar-ico" aria-hidden="true">🔎</span><span>매물 찾기</span></a>
+  <a class="tabbar-item" href="#match" data-view-link="match"><span class="tabbar-ico" aria-hidden="true">🔍</span><span>맞춤 매물</span></a>
+  <a class="tabbar-item" href="#sell" data-view-link="sell"><span class="tabbar-ico" aria-hidden="true">🏷️</span><span>내 매물</span></a>
+  <a class="tabbar-item" href="#office" data-view-link="office"><span class="tabbar-ico" aria-hidden="true">🏢</span><span>사무소 안내</span></a>
+</nav>
 
 <!-- 모바일 하단 고정 전화 바 -->
 <nav class="callbar" aria-label="빠른 전화 연결">

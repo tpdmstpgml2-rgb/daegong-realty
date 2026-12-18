@@ -8,6 +8,8 @@
 
   var DATA_URL = 'listings.json';
   var PYEONG_PER_SQM = 3.305785;
+  var PAGE_SIZE = 12;                // 목록 첫 표시 12건 · '더 보기' 1회당 +12건
+  var VIEWS = ['listings', 'match', 'sell', 'office'];
 
   /* 사이트 설정 — 필요할 때 여기만 고치세요.
      · formEndpoint: 외부 문의 접수 엔드포인트(예: Formspree·Getform URL)를 넣으면
@@ -32,15 +34,19 @@
   var data = null;
   var listings = [];          // 공개 중인 매물 (거래완료 제외)
   var listingById = {};
-  var state = { query: '', category: '', deal: '', region: '', sort: 'newest' };
+  var state = { query: '', category: '', deal: '', region: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
   var currentId = null;
+  var currentView = 'listings';
   var lastFocusEl = null;
   var toastTimer = null;
   var renderTimer = null;
   var controlsBound = false;
-  var matchState = { submitted: false, summaryText: '', payload: null };
+  var matchState = { submitted: false, summaryText: '', payload: null, lastCriteria: null };
   var sellState = { submitted: false, summaryText: '', payload: null };
   var matchTimer = null;
+  var matchVisible = PAGE_SIZE;
+  var matchKey = '';
+  var stickyCheck = null;
 
   var CAT_CLASS = {
     '공장·공장부지': 'factory',
@@ -255,22 +261,59 @@
     var total = listings.length;
     var filtered = isFiltered();
 
+    // 검색어·필터·정렬이 바뀌면 12건부터 다시 표시
+    var key = [state.query, state.category, state.deal, state.region, state.sort].join('\u0001');
+    if (key !== state.renderKey) {
+      state.renderKey = key;
+      state.visible = PAGE_SIZE;
+    }
+    if (!(state.visible >= PAGE_SIZE)) state.visible = PAGE_SIZE;
+
+    var shown = Math.min(state.visible, list.length);
+    var slice = list.slice(0, shown);
+    var remaining = list.length - shown;
+
     if (grid) {
-      grid.innerHTML = list.map(cardHtml).join('');
+      grid.innerHTML = slice.map(cardHtml).join('');
       grid.setAttribute('aria-busy', 'false');
       grid.hidden = list.length === 0;
     }
     if (empty) empty.hidden = list.length !== 0;
 
-    var countText = filtered
-      ? '조건에 맞는 매물 ' + comma(list.length) + '건 (전체 ' + comma(total) + '건)'
-      : '전체 매물 ' + comma(total) + '건';
+    var pager = $('pager');
+    var moreBtn = $('loadMoreBtn');
+    var pagerHint = $('pagerHint');
+    if (pager) pager.hidden = remaining <= 0;
+    if (moreBtn) moreBtn.textContent = '더 보기 (남은 ' + comma(remaining) + '건)';
+    if (pagerHint) pagerHint.textContent = comma(shown) + ' / ' + comma(list.length) + '건 표시 중';
+
+    var countText, mobText;
+    if (filtered) {
+      countText = '조건에 맞는 매물 ' + comma(list.length) + '건' +
+        (remaining > 0 ? ' 중 ' + comma(shown) + '건 표시 중' : '') +
+        ' (전체 ' + comma(total) + '건)';
+      mobText = '검색 결과 ' + comma(list.length) + '건' +
+        (remaining > 0 ? ' 중 ' + comma(shown) + '건 표시' : '') +
+        ' / 전체 ' + comma(total) + '건';
+    } else {
+      countText = remaining > 0
+        ? '전체 ' + comma(total) + '건 중 ' + comma(shown) + '건 표시 중'
+        : '전체 매물 ' + comma(total) + '건';
+      mobText = remaining > 0
+        ? '전체 ' + comma(total) + '건 중 ' + comma(shown) + '건 표시'
+        : '전체 ' + comma(total) + '건';
+    }
     if (countEl) countEl.textContent = countText;
-    if (mobCountEl) mobCountEl.textContent = filtered
-      ? '검색 결과 ' + comma(list.length) + '건 / 전체 ' + comma(total) + '건'
-      : '전체 ' + comma(total) + '건';
+    if (mobCountEl) mobCountEl.textContent = mobText;
 
     syncControls();
+  }
+
+  function onLoadMore() {
+    var list = filteredListings();
+    if (state.visible >= list.length) return;
+    state.visible += PAGE_SIZE;
+    render();
   }
 
   function scheduleRender() {
@@ -279,7 +322,7 @@
   }
 
   function resetFilters() {
-    state = { query: '', category: '', deal: '', region: '', sort: 'newest' };
+    state = { query: '', category: '', deal: '', region: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
     render();
   }
 
@@ -482,11 +525,97 @@
     try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
   }
 
-  function clearListingHash() {
+  /* ----------------------------------------------------- views / tab routing */
+
+  function parseViewHash() {
+    var h = window.location.hash || '';
+    if (!h || h === '#') return 'listings';
+    if (/^#listing=/.test(h)) return null; // 상세 모달 해시 — 현재 화면 유지
+    var raw = h.slice(1);
+    if (raw === 'top') return 'listings';
+    if (raw === 'specialties' || raw === 'about') return 'office';
+    if (VIEWS.indexOf(raw) !== -1) return raw;
+    return null;
+  }
+
+  function scrollToTop() {
+    try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
     try {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    } catch (e) { /* noop */ }
+  }
+
+  function activateView(name, opts) {
+    if (VIEWS.indexOf(name) === -1) name = 'listings';
+    currentView = name;
+
+    var views = document.querySelectorAll('[data-view]');
+    for (var i = 0; i < views.length; i++) {
+      views[i].hidden = views[i].getAttribute('data-view') !== name;
+    }
+
+    var links = document.querySelectorAll('[data-view-link]');
+    for (var j = 0; j < links.length; j++) {
+      var on = links[j].getAttribute('data-view-link') === name;
+      if (on) {
+        links[j].classList.add('is-active');
+        links[j].setAttribute('aria-current', 'page');
+      } else {
+        links[j].classList.remove('is-active');
+        links[j].removeAttribute('aria-current');
+      }
+    }
+
+    if (name !== 'listings') {
+      var bar = $('filterBar');
+      if (bar) bar.classList.remove('is-stuck');
+    }
+
+    if (opts && opts.scroll === false) return;
+    scrollToTop();
+    if (name === 'listings' && typeof stickyCheck === 'function') {
+      setTimeout(stickyCheck, 0);
+    }
+  }
+
+  function navigateToView(name) {
+    if (VIEWS.indexOf(name) === -1) name = 'listings';
+    var target = '#' + name;
+    var cur = window.location.hash || '';
+    activateView(name, { scroll: true });
+    if (cur === target) return;
+    if (name === 'listings' && (cur === '' || cur === '#top' || cur === '#listings')) return;
+    try { window.location.hash = target; } catch (e) { /* noop */ }
+  }
+
+  function onViewLinkClick(e) {
+    if (e.defaultPrevented) return;
+    if (typeof e.button === 'number' && e.button !== 0) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    if (href.charAt(0) !== '#') return;
+    var raw = href.slice(1);
+    var mapped = raw;
+    if (raw === 'top' || raw === 'listings') mapped = 'listings';
+    else if (raw === 'specialties' || raw === 'about' || raw === 'office') mapped = 'office';
+    if (VIEWS.indexOf(mapped) === -1) return;
+    e.preventDefault();
+    navigateToView(mapped);
+  }
+
+  function restoreHashForView() {
+    return currentView === 'listings' ? '' : '#' + currentView;
+  }
+
+  function clearListingHash() {
+    var restore = restoreHashForView();
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search + restore);
     } catch (e) {
-      window.location.hash = '';
+      window.location.hash = restore;
     }
   }
 
@@ -533,15 +662,21 @@
     lastFocusEl = null;
   }
 
-  function routeFromHash() {
+  function routeFromHash(opts) {
     var id = parseHash();
     if (id) {
-      if (!data) return; // 자료를 불러온 뒤 setup() 에서 다시 호출
+      if (!data) {
+        // 자료를 불러오기 전 — 상세 모달 뒤에는 매물 찾기 화면을 보여 둔다.
+        activateView('listings', { scroll: false });
+        return;
+      }
       openListing(id);
-    } else {
-      var backdrop = $('modalBackdrop');
-      if (backdrop && !backdrop.hidden) closeModal(false);
+      return;
     }
+    var backdrop = $('modalBackdrop');
+    if (backdrop && !backdrop.hidden) closeModal(false);
+    var v = parseViewHash();
+    if (v) activateView(v, { scroll: !(opts && opts.scroll === false) });
   }
 
   function trapFocus(e) {
@@ -786,10 +921,18 @@
     opts = opts || {};
     var wrap = $('matchResult');
     if (!wrap) return;
+    matchState.lastCriteria = c;
     var strict = listings.filter(function (l) { return matchesCriteria(c, l, null); }).sort(comparator('newest'));
     var alt = strict.length ? null : findAlternatives(c);
     var contactComplete = !!(c.name && c.contact);
     var contactValid = contactComplete && contactLooksValid(c.contact);
+
+    // 조건이 바뀔 때만 12건부터 다시 표시 (성함·연락처 입력 중에는 유지)
+    var strictKey = [c.category, c.deal, c.region, c.minAreaPyeong, c.powerKw, c.maxBudget].join('\u0001');
+    if (strictKey !== matchKey) { matchKey = strictKey; matchVisible = PAGE_SIZE; }
+    if (!(matchVisible >= PAGE_SIZE)) matchVisible = PAGE_SIZE;
+    var strictShown = Math.min(matchVisible, strict.length);
+    var strictRemaining = strict.length - strictShown;
 
     var html = '';
     var resultLine;
@@ -801,7 +944,13 @@
       html += '<div class="result-block" id="matchStrong">' +
         '<h3 class="match-title">조건에 맞는 매물 <strong>' + strict.length + '</strong>건</h3>' +
         '<p class="match-sub">입력하신 조건과 모두 맞는 공개 매물입니다. 카드를 누르면 상세 정보를 볼 수 있습니다.</p>' +
-        '<div class="listing-grid match-grid" id="matchStrongGrid">' + strict.map(cardHtml).join('') + '</div>' +
+        '<div class="listing-grid match-grid" id="matchStrongGrid">' + strict.slice(0, strictShown).map(cardHtml).join('') + '</div>' +
+        (strictRemaining > 0
+          ? '<div class="pager pager-inline" id="matchPager">' +
+            '<button type="button" class="btn-more" id="matchMoreBtn" data-match-more="1">더 보기 (남은 ' + comma(strictRemaining) + '건)</button>' +
+            '<p class="pager-hint">' + comma(strictShown) + ' / ' + comma(strict.length) + '건 표시 중</p>' +
+            '</div>'
+          : '') +
         '</div>';
     } else {
       resultLine = '조건 일치 0건 · 대안 ' + altCount + '건';
@@ -950,6 +1099,8 @@
       return;
     }
     matchState.submitted = true;
+    matchVisible = PAGE_SIZE;
+    matchKey = '';
     renderMatchResults(c, { post: true });
   }
 
@@ -1002,6 +1153,9 @@
     matchState.submitted = false;
     matchState.summaryText = '';
     matchState.payload = null;
+    matchState.lastCriteria = null;
+    matchVisible = PAGE_SIZE;
+    matchKey = '';
     if (matchTimer) { clearTimeout(matchTimer); matchTimer = null; }
     var wrap = $('matchResult');
     if (wrap) { wrap.hidden = true; wrap.innerHTML = ''; }
@@ -1024,6 +1178,12 @@
   }
 
   function onDocumentClick(e) {
+    var more = e.target && e.target.closest ? e.target.closest('[data-match-more]') : null;
+    if (more) {
+      matchVisible += PAGE_SIZE;
+      if (matchState.lastCriteria) renderMatchResults(matchState.lastCriteria, { post: false });
+      return;
+    }
     var btn = e.target && e.target.closest ? e.target.closest('[data-copy-kind]') : null;
     if (!btn) return;
     var kind = btn.getAttribute('data-copy-kind');
@@ -1070,11 +1230,10 @@
     state.region = '';
     state.category = btn.getAttribute('data-specialty') || '';
     state.sort = 'newest';
+    state.visible = PAGE_SIZE;
+    state.renderKey = '';
     render();
-    var target = $('listings');
-    if (target && target.scrollIntoView) {
-      try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { target.scrollIntoView(); }
-    }
+    navigateToView('listings');
   }
 
   function bindControls() {
@@ -1101,6 +1260,9 @@
       var el = $(id);
       if (el) el.addEventListener('click', resetFilters);
     });
+
+    var moreBtn = $('loadMoreBtn');
+    if (moreBtn) moreBtn.addEventListener('click', onLoadMore);
 
     var spec = $('specialties');
     if (spec) spec.addEventListener('click', onSpecialtyClick);
@@ -1146,18 +1308,19 @@
     });
 
     window.addEventListener('hashchange', routeFromHash);
+    document.addEventListener('click', onViewLinkClick);
     document.addEventListener('click', onDocumentClick);
 
     // 데스크톱에서 필터 바가 상단에 붙었을 때 그림자
     var bar = $('filterBar');
     if (bar) {
-      var onScroll = function () {
-        if (window.innerWidth >= 1024 && bar.getBoundingClientRect().top <= 0) bar.classList.add('is-stuck');
+      stickyCheck = function () {
+        if (currentView === 'listings' && window.innerWidth >= 1024 && bar.getBoundingClientRect().top <= 0) bar.classList.add('is-stuck');
         else bar.classList.remove('is-stuck');
       };
-      window.addEventListener('scroll', onScroll, { passive: true });
-      window.addEventListener('resize', onScroll);
-      onScroll();
+      window.addEventListener('scroll', stickyCheck, { passive: true });
+      window.addEventListener('resize', stickyCheck);
+      stickyCheck();
     }
   }
 
@@ -1189,7 +1352,7 @@
 
     updateSummary();
     render();
-    routeFromHash();
+    routeFromHash({ scroll: false });
   }
 
   function loadData() {
@@ -1206,6 +1369,7 @@
   function init() {
     bindStaticEvents();
     bindControls();
+    routeFromHash({ scroll: false });
     loadData();
   }
 
