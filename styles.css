@@ -271,6 +271,50 @@ img, svg { max-width: 100%; }
   background: var(--red);
 }
 
+/* 히어로: 대표 공인중개사 한 줄 프로필 */
+.hero-profile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 14px;
+  padding: 8px 12px 8px 8px;
+  max-width: 680px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-1);
+}
+.hero-profile-photo {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 25%;
+  border: 2px solid var(--key-line);
+  background: var(--ground-2);
+}
+.hero-profile-text {
+  margin: 0;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #2C3E58;
+  word-break: keep-all;
+}
+.hero-profile-text strong { font-weight: 900; color: var(--key); }
+.hero-profile-meta { font-weight: 700; color: #2C3E58; }
+.hero-profile-link {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--red-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hero-profile-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
 .hero-stats {
   display: flex;
   align-items: center;
@@ -759,6 +803,87 @@ img, svg { max-width: 100%; }
 }
 .specialty-count { color: var(--key); font-variant-numeric: tabular-nums; }
 .specialty-go { color: var(--red-ink); white-space: nowrap; }
+
+/* --------------------------------------------------- greeting / trust card */
+
+.greeting-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow-1);
+}
+.greeting-photo { margin: 0; min-width: 0; }
+.greeting-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 16px;
+  background: var(--ground-2);
+}
+.greeting-photo figcaption {
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--quiet);
+  text-align: center;
+}
+.greeting-body { padding: 2px 4px 6px; min-width: 0; }
+.greeting-headline {
+  margin: 0 0 12px;
+  font-size: clamp(21px, 4.6vw, 27px);
+  font-weight: 900;
+  line-height: 1.34;
+  letter-spacing: -.02em;
+  color: var(--ink);
+  word-break: keep-all;
+}
+.greeting-text {
+  margin: 0 0 16px;
+  font-size: 15.5px;
+  line-height: 1.72;
+  color: #2C3A52;
+}
+.trust-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.trust-points li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--key);
+}
+.trust-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--key);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+}
+.trust-sub { font-weight: 700; color: var(--quiet); }
 
 /* -------------------------------------------------------------------- about */
 
@@ -1557,6 +1682,20 @@ img, svg { max-width: 100%; }
   .spec-row { border-top: 1px solid var(--line); }
   .spec-row:nth-child(odd) { border-right: 1px solid var(--line); }
   .spec-row:nth-child(1), .spec-row:nth-child(2) { border-top: 0; }
+}
+
+/* ==========================================================================
+   넓은 화면 (>= 900px) — 소장 인사말 카드 가로 배치
+   ========================================================================== */
+
+@media (min-width: 900px) {
+  .greeting-card {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 26px;
+    align-items: center;
+    padding: 18px;
+  }
+  .greeting-body { padding: 6px 10px 6px 0; }
 }
 
 /* ==========================================================================
