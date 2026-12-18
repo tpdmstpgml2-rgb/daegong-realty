@@ -170,7 +170,8 @@ img, svg { max-width: 100%; }
 .top-nav {
   order: 3;
   flex: 1 0 100%;
-  display: flex;
+  /* 모바일(<1024px)에서는 하단 탭바와 중복이므로 숨김 — 1024px 이상에서 표시 */
+  display: none;
   gap: 6px;
   overflow-x: auto;
   padding: 2px 0 10px;
@@ -1727,6 +1728,7 @@ img, svg { max-width: 100%; }
   .top-nav {
     order: 0;
     flex: 1 1 auto;
+    display: flex;
     justify-content: flex-end;
     overflow: visible;
     padding: 0;
