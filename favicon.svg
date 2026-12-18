@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="대공 공인중개사 사무소">
+  <rect width="64" height="64" rx="14" fill="#FCF8EE"/>
+  <g transform="translate(32 32) scale(0.27)">
+    <defs>
+      <clipPath id="fv0"><rect x="-108" y="-88" width="216" height="93.25"/></clipPath>
+      <clipPath id="fv1"><rect x="-108" y="9.75" width="216" height="16.5"/></clipPath>
+      <clipPath id="fv2"><rect x="-108" y="30.75" width="216" height="13.5"/></clipPath>
+      <clipPath id="fv3"><rect x="-108" y="48.75" width="216" height="15.5"/></clipPath>
+      <clipPath id="fv4"><rect x="-108" y="68.75" width="216" height="19.25"/></clipPath>
+    </defs>
+    <g fill="#C8392C">
+      <g clip-path="url(#fv0)"><circle r="82"/></g>
+      <g transform="translate(-25 0)"><g clip-path="url(#fv1)"><circle r="82"/></g></g>
+      <g transform="translate(26 0)"><g clip-path="url(#fv2)"><circle r="82"/></g></g>
+      <g transform="translate(-30 0)"><g clip-path="url(#fv3)"><circle r="82"/></g></g>
+      <g clip-path="url(#fv4)"><circle r="82"/></g>
+    </g>
+  </g>
+</svg>

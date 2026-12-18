@@ -1,0 +1,6 @@
+# 내부 운영용 파일 (공개 배포 제외)
+README.md
+*.py
+__pycache__/
+.DS_Store
+Thumbs.db

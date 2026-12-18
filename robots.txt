@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tpdmstpgml2-rgb.github.io/daegong-realty/sitemap.xml
