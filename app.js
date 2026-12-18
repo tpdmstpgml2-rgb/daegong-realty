@@ -32,7 +32,7 @@
   var PAGE_DESC = metaDescEl ? (metaDescEl.getAttribute('content') || '') : '';
 
   var data = null;
-  var listings = [];          // 공개 중인 매물 (거래완료 제외)
+  var listings = [];          // 공개 중인 매물 (공개중 상태만)
   var listingById = {};
   var state = { query: '', category: '', deal: '', region: '', areaBand: '', quick: '', sort: 'newest', visible: PAGE_SIZE, renderKey: '' };
   var recentMonth = '';       // 매물 데이터에서 가장 최근 등록 월(YYYY-MM) — '최근 등록' 테마 기준
@@ -1510,8 +1510,10 @@
 
   function setup(json) {
     data = json || {};
+    // 공개 상태가 '공개중'인 매물만 보여 준다. (비공개·보류·예약중·거래완료·계약완료 등은 제외)
+    // listings.json 에서 이미 걸러지지만, 데이터에 다른 상태가 들어와도 방문자에게 노출되지 않도록 여기서도 막는다.
     listings = (data.listings || [])
-      .filter(function (l) { return l && l.id && l.status !== '거래완료'; })
+      .filter(function (l) { return l && l.id && (!l.status || l.status === '공개중'); })
       .map(prepareListing);
     listingById = {};
     listings.forEach(function (l) { listingById[l.id] = l; });
