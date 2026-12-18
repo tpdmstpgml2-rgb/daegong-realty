@@ -172,6 +172,22 @@
     return ['경상남도', '함안군', l.region || '', l.location || ''].filter(Boolean).join(' ').trim();
   }
 
+  // 지번·리·도로명 같은 상세 위치가 입력된 매물만 정확한 위치 지도로 안내한다.
+  // '읍·면·동' 또는 '시·구·군 + 읍·면·동' 이름만 있으면 주변 지도로 표기한다.
+  function hasDetailedLocation(l) {
+    var loc = String((l && l.location) || '').trim();
+    if (!loc) return false;
+    if (/\d/.test(loc)) return true;
+    var parts = loc.split(/\s+/).filter(Boolean);
+    if (parts.some(function (p) { return /(?:리|로|길)$/.test(p); })) return true;
+    return !(parts.length <= 2 && /(?:읍|면|동)$/.test(parts[parts.length - 1]));
+  }
+
+  function mapAreaLabel(l) {
+    if (l.region && l.region !== '기타') return l.region;
+    return l.location || l.area_label || l.region || '';
+  }
+
   function catClass(c) { return CAT_CLASS[c] || 'etc'; }
   function dealClass(d) { return d === '임대' ? 'lease' : 'sale'; }
 
@@ -622,14 +638,16 @@
     var smsBody = '[대공 공인중개사 사무소] 매물 ' + l._code + ' (' + l.id + ') 문의드립니다. ' + l.headline;
     var smsHref = 'sms:' + OFFICE_MOBILE_TEL + '?body=' + encodeURIComponent(smsBody);
     var mapHref = 'https://map.naver.com/p/search/' + encodeURIComponent(mapSearchQuery(l));
+    var mapLabel = hasDetailedLocation(l)
+      ? '위치 지도 보기 ↗'
+      : (mapAreaLabel(l) ? mapAreaLabel(l) + ' 주변 지도 ↗' : '주변 지도 보기 ↗');
     var lookupHtml = '<section class="modal-section modal-lookups" aria-labelledby="modalLookupTitle">' +
       '<h3 id="modalLookupTitle">위치·공부 확인 · 공유</h3>' +
       '<div class="lookup-actions">' +
-        '<a class="btn-lookup btn-lookup-map" href="' + esc(mapHref) + '" target="_blank" rel="noopener noreferrer">네이버 지도 보기 ↗</a>' +
-        '<a class="btn-lookup btn-lookup-eum" href="https://www.eum.go.kr/" target="_blank" rel="noopener noreferrer">토지이음 확인 ↗</a>' +
+        '<a class="btn-lookup btn-lookup-map" href="' + esc(mapHref) + '" target="_blank" rel="noopener noreferrer">' + esc(mapLabel) + '</a>' +
         '<button type="button" class="btn-lookup btn-lookup-copy" id="modalCopyBtn">매물 링크 복사</button>' +
       '</div>' +
-      '<p class="lookup-note">지도에서 대략 위치를 확인하고, 토지이음에서 용도지역·규제를 직접 확인해 보세요.</p>' +
+      '<p class="lookup-note">정확한 지번·공부(토지이음·건축물대장)는 전화·문자 문의 시 바로 안내해 드립니다.</p>' +
       '</section>';
     var source = l.source_url
       ? '<a class="modal-source" href="' + esc(l.source_url) + '" target="_blank" rel="noopener noreferrer">창원교차로 원문 보기 ↗</a>'
